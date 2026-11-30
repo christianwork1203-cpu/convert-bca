@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "DLL/convert.py"
+      - "mac_BCA.command"
       - ".github/workflows/build-macos.yml"
 
 jobs:
@@ -30,27 +31,47 @@ jobs:
         run: pip install pandas pyinstaller
 
       - name: Build executable
-        run: pyinstaller --onefile --console --clean --name mac_BCA DLL/convert.py
+        run: pyinstaller --onefile --console --clean --name mac_BCA_${{ matrix.arch }} DLL/convert.py
 
       # Data dummy (data asli tidak di-upload ke GitHub)
       - name: Smoke test
         run: |
-          mkdir -p test/download
-          cp dist/mac_BCA test/
+          mkdir -p test/download test/DLL/mac
+          cp dist/mac_BCA_${{ matrix.arch }} test/DLL/mac/
+          cp mac_BCA.command test/
+          chmod +x test/mac_BCA.command test/DLL/mac/*
           printf '     1  1234567890  CONTOH PELANGGAN  IDR   24,775.00  14/11/26  07:10:20  9527N  71108344601  -\n' \
             > test/download/R-5401_20808_20261114_rpt.txt
-          echo "" | ./test/mac_BCA
+          echo "" | BCA_USE_BIN=1 ./test/mac_BCA.command
           cat test/result/va/bca/VABCA_20261114.csv
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin_${{ matrix.arch }}
+          path: dist/mac_BCA_${{ matrix.arch }}
+
+  # Gabungkan jadi 1 paket: mac_BCA.command + DLL/mac/ (arm64 & intel) + download/
+  package:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: bins
+          merge-multiple: true
 
       # tar.gz supaya izin eksekusi (chmod +x) tidak hilang
       - name: Package
         run: |
-          mkdir -p pkg/download
-          cp dist/mac_BCA pkg/
-          chmod +x pkg/mac_BCA
-          tar -czf mac_BCA_${{ matrix.arch }}.tar.gz -C pkg mac_BCA download
+          mkdir -p pkg/DLL/mac pkg/download
+          cp bins/mac_BCA_* pkg/DLL/mac/
+          cp mac_BCA.command pkg/
+          chmod +x pkg/mac_BCA.command pkg/DLL/mac/*
+          tar -czf mac_BCA.tar.gz -C pkg mac_BCA.command DLL download
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mac_BCA_${{ matrix.arch }}
-          path: mac_BCA_${{ matrix.arch }}.tar.gz
+          name: mac_BCA
+          path: mac_BCA.tar.gz

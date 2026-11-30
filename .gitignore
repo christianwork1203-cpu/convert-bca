@@ -1,2 +1,10 @@
 download/
 result/
+.venv/
+venv/
+.DS_Store
+__pycache__/
+build/
+DLL/DLL/
+DLL/result/
+*.tar.gz

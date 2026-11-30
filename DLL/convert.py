@@ -11,7 +11,12 @@ try:
     # =========================================
 
     # detect running dari exe atau python biasa
-    if getattr(sys, 'frozen', False):
+    if os.environ.get("BCA_BASE_DIR"):
+
+        # jika dijalankan dari launcher macOS (mac_BCA.command)
+        BASE_DIR = os.environ["BCA_BASE_DIR"]
+
+    elif getattr(sys, 'frozen', False):
 
         # jika exe
         BASE_DIR = os.path.dirname(sys.executable)
@@ -20,6 +25,11 @@ try:
 
         # jika python biasa
         BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+        # jika folder download tidak ada di folder script,
+        # pakai folder induk (convert BCA/download)
+        if not os.path.isdir(os.path.join(BASE_DIR, "download")):
+            BASE_DIR = os.path.dirname(BASE_DIR)
 
     # folder input txt
     input_folder = os.path.join(
@@ -257,4 +267,7 @@ except Exception as e:
 
 finally:
 
-    input("\nTekan Enter untuk keluar...")
+    try:
+        input("\nTekan Enter untuk keluar...")
+    except EOFError:
+        pass
