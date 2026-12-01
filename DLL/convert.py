@@ -236,7 +236,9 @@ try:
 
             df.to_csv(
                 main_csv_path,
-                index=False
+                index=False,
+                # samakan dengan output Windows (CRLF) di semua OS
+                lineterminator="\r\n"
             )
 
             summary_messages.append(
